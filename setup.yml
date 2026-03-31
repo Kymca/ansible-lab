@@ -1,0 +1,25 @@
+---
+- name: Моя первая автоматизация
+  hosts: myservers
+  become: yes
+
+  tasks:
+    - name: 1. Установить утилиту tree (для просмотра папок)
+      apt:
+        name: tree
+        state: present
+        update_cache: yes
+
+    - name: 2. Создать новую папку для тестов
+      file:
+        path: /home/ruslan/ansible_magic
+        state: directory
+        mode: '0755'
+
+    - name: 3. Создать текстовый файл с приветствием
+      copy:
+        dest: /home/ruslan/ansible_magic/hello.txt
+        content: |
+          Привет! 
+          Этот файл был создан автоматически роботом Ansible.
+          Больше никакого ручного труда!

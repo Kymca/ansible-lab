@@ -1,0 +1,17 @@
+---
+- name: Автоматическое удаление WordPress и очистка
+  hosts: myservers
+  become: yes
+
+  tasks:
+    - name: 1. Остановить и удалить контейнеры (docker compose down)
+      command: docker compose down
+      args:
+        chdir: /home/ruslan/ansible_wordpress
+      # Игнорируем ошибку, если контейнеры уже были удалены до этого
+      ignore_errors: yes
+
+    - name: 2. Полностью удалить папку проекта со всеми файлами
+      file:
+        path: /home/ruslan/ansible_wordpress
+        state: absent

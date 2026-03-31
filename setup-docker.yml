@@ -1,0 +1,60 @@
+---
+# Имя нашего сценария
+- name: Установка Docker и Автоматический Деплой
+  # На каких серверах запускать (имя группы из файла hosts.ini)
+  hosts: myservers
+  # Выполнять команды с правами администратора (sudo)
+  become: yes
+
+  # Список задач (шагов), которые нужно выполнить
+  tasks:
+    - name: Установить необходимые пакеты
+      apt:
+        name: 
+          - apt-transport-https
+          - ca-certificates
+          - curl
+          - software-properties-common
+          - git # ДОБАВЛЕНО: Устанавливаем Git, если его вдруг нет
+        state: present
+        update_cache: yes
+
+    - name: Добавить официальный GPG ключ Docker
+      apt_key:
+        url: https://download.docker.com/linux/ubuntu/gpg
+        state: present
+
+    - name: Добавить репозиторий Docker
+      apt_repository:
+        repo: deb [arch=amd64] https://download.docker.com/linux/ubuntu focal stable
+        state: present
+
+    - name: Установить сам Docker и плагин Compose
+      apt:
+        name: 
+          - docker-ce
+          - docker-compose-plugin # ДОБАВЛЕНО: Официальный плагин Compose
+        state: present
+        update_cache: yes
+
+    - name: Убедиться, что служба Docker запущена и добавлена в автозагрузку
+      service:
+        name: docker
+        state: started
+        enabled: yes
+
+    # ==========================================
+    # --- НОВЫЙ ЭТАП: АВТОМАТИЧЕСКИЙ ДЕПЛОЙ ---
+    # ==========================================
+
+    - name: Скачать свежие обновления кода из GitHub
+      become: no # ВАЖНО: Выполняем от имени обычного пользователя, а не root
+      command: git pull --rebase origin main
+      args:
+        chdir: ~/my_wordpress # Переходим в папку проекта перед командой
+        
+    - name: Применить изменения и перезапустить сайт
+      become: yes
+      command: docker compose up -d
+      args:
+        chdir: /home/ruslan/my_wordpress

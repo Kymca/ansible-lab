@@ -1,0 +1,59 @@
+---
+- name: Автоматический деплой WordPress и Docker
+  hosts: myservers
+  become: yes
+
+  tasks:
+    - name: 1. Установить Docker и Git
+      apt:
+        name:
+          - docker-ce
+          - docker-compose-plugin
+          - git
+        state: present
+        update_cache: yes
+
+    - name: 2. Убедиться, что Docker работает и добавлен в автозагрузку
+      systemd:
+        name: docker
+        state: started
+        enabled: yes
+
+    - name: 3. Создать папку для проекта
+      file:
+        path: /home/ruslan/ansible_wordpress
+        state: directory
+        owner: ruslan
+        mode: '0755'
+
+    - name: 4. Сгенерировать файл docker-compose.yml
+      copy:
+        dest: /home/ruslan/ansible_wordpress/docker-compose.yml
+        owner: ruslan
+        content: |
+          services:
+            db:
+              image: mysql:8.0
+              restart: always
+              environment:
+                MYSQL_ROOT_PASSWORD: rootpassword
+                MYSQL_DATABASE: wordpress
+                MYSQL_USER: wpuser
+                MYSQL_PASSWORD: wppassword
+            wordpress:
+              image: wordpress:latest
+              restart: always
+              ports:
+                - "8080:80" # <-- Порт 8080, чтобы не мешать основному сайту!
+              environment:
+                WORDPRESS_DB_HOST: db
+                WORDPRESS_DB_USER: wpuser
+                WORDPRESS_DB_PASSWORD: wppassword
+                WORDPRESS_DB_NAME: wordpress
+
+    - name: 5. Запустить проект через Docker Compose
+      command: docker compose up -d
+      args:
+        chdir: /home/ruslan/ansible_wordpress
+
+
